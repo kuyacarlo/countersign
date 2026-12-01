@@ -22,19 +22,36 @@ export const base44 = createClient({
 export function isExternalHost() {
   if (typeof window === "undefined") return false;
   const host = window.location.hostname;
-  return !(host.endsWith(".base44.app") || host === "localhost" || host === "127.0.0.1");
+  return !(
+    host.endsWith(".base44.app") ||
+    host === "localhost" ||
+    host === "127.0.0.1"
+  );
+}
+
+/** Canonical app host — OAuth only returns to *.base44.app on the free plan. */
+export function redirectToCanonical() {
+  if (typeof window === "undefined") return;
+  const target = APP_HOST + window.location.pathname + window.location.search;
+  window.location.replace(target);
 }
 
 /**
  * App-user Google OAuth (not platform /login).
- * Always return to APP_HOST when the SPA is on Vercel/custom DNS —
- * Base44 rejects unrecognized from_url domains ("Domain is not valid").
+ * Always return to APP_HOST (never a Vercel/custom from_url).
  */
 export function goGoogleLogin() {
-  const back = isExternalHost() ? `${APP_HOST}/` : `${window.location.origin}/`;
-  base44.auth.loginWithProvider("google", back);
+  const path =
+    typeof window !== "undefined"
+      ? window.location.pathname + window.location.search
+      : "/";
+  base44.auth.loginWithProvider("google", `${APP_HOST}${path || "/"}`);
 }
 
 export function goAuthHost() {
   window.location.href = `${APP_HOST}/`;
+}
+
+export function logout() {
+  base44.auth.logout("/");
 }
